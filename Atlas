@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Global Explorer — País Info Avanzada</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --primary: #6366f1;
+    --primary-light: #818cf8;
+    --primary-dark: #4f46e5;
+    --accent: #ec4899;
+    --dark-bg: #0f172a;
+    --darker-bg: #0a0e27;
+    --card-bg: rgba(30, 41, 59, 0.7);
+    --card-border: rgba(148, 163, 184, 0.1);
+    --text-primary: #f1f5f9;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
+    --success: #10b981;
+    --warning: #f59e0b;
+  }
+
+  * { box-sizing: border-box; }
+  
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+  }
+
+  body {
+    background: linear-gradient(135deg, var(--dark-bg) 0%, var(--darker-bg) 100%);
+    color: var(--text-primary);
+    font-family: 'Poppins', sans-serif;
+    overflow-x: hidden;
+    backdrop-filter: blur(10px);
+  }
+
+  /* === HEADER === */
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(15, 23, 42, 0.8);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--card-border);
+    padding: 1.5rem 0;
+  }
+
+  .header-content {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 2rem;
+  }
+
+  .header h1 {
+    margin: 0 0 1.5rem 0;
+    font-size: 2.5rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, #6366f1, #ec4899);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: -1px;
+  }
+
+  .search-wrapper {
+    position: relative;
+    margin-bottom: 1rem;
+  }
+
+  .search-input {
+    width: 100%;
+    padding: 1rem 1.5rem 1rem 3rem;
+    background: rgba(30, 41, 59, 0.6);
+    border: 2px solid var(--card-border);
+    border-radius: 12px;
+    color: var(--text-primary);
+    font-family: 'Poppins', sans-serif;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+    backdrop-filter: blur(10px);
+  }
+
+  .search-input:focus {
+    outline: none;
+    border-color: var(--primary-light);
+    background: rgba(30, 41, 59, 0.8);
+    box-shadow: 0 0 20px rgba(99, 102, 241, 0.2);
+  }
+
+  .search-input::placeholder {
+    color: var(--text-muted);
+  }
+
+  .search-icon {
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-muted);
+    font-size: 1.2rem;
+  }
+
+  .autocomplete-list {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    margin-top: 0.5rem;
+    background: rgba(15, 23, 42, 0.95);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    max-height: 400px;
+    overflow-y: auto;
+    backdrop-filter: blur(20px);
+    z-index: 1000;
+  }
+
+  .autocomplete-list.hidden { display: none; }
+
+  .autocomplete-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1.5rem;
+    cursor: pointer;
+    border-bottom: 1px solid var(--card-border);
+    transition: background 0.2s ease;
+  }
+
+  .autocomplete-item:last-child { border-bottom: none; }
+  .autocomplete-item:hover { background: rgba(99, 102, 241, 0.1); }
+  .autocomplete-item img { width: 28px; height: 20px; object-fit: cover; border-radius: 4px; }
+  .autocomplete-item-text { flex: 1; }
+  .autocomplete-item-name { font-weight: 600; font-size: 0.95rem; }
+  .autocomplete-item-region { font-size: 0.8rem; color: var(--text-muted); }
+
+  .regions-filter {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-top: 1rem;
+  }
+
+  .region-btn {
+    padding: 0.5rem 1rem;
+    background: rgba(30, 41, 59, 0.5);
+    border: 1.5px solid var(--card-border);
+    border-radius: 20px;
+    color: var(--text-secondary);
+    font-family: 'Poppins', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+  }
+
+  .region-btn:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  .region-btn.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+  }
+
+  /* === MAIN CONTENT === */
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 3rem 2rem;
+  }
+
+  .status-message {
+    text-align: center;
+    padding: 2rem;
+    color: var(--text-muted);
+    font-size: 1.1rem;
+  }
+
+  .status-message.error {
+    color: #f87171;
+  }
+
+  .status-message.loading {
+    color: var(--primary);
+  }
+
+  /* === GRID === */
+  .countries-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 1.5rem;
+    margin-top: 2rem;
+  }
+
+  .country-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    backdrop-filter: blur(10px);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .country-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+    transition: left 0.5s;
+  }
+
+  .country-card:hover::before {
+    left: 100%;
+  }
+
+  .country-card:hover {
+    border-color: var(--primary);
+    transform: translateY(-8px);
+    box-shadow: 0 20px 40px rgba(99, 102, 241, 0.2);
+  }
+
+  .card-flag {
+    width: 100%;
+    height: 140px;
+    object-fit: cover;
+    border-radius: 12px;
+    margin-bottom: 1rem;
+  }
+
+  .card-name {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    color: var(--text-primary);
+  }
+
+  .card-region {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-bottom: 1rem;
+  }
+
+  .card-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+  }
+
+  .stat {
+    background: rgba(99, 102, 241, 0.1);
+    padding: 0.75rem;
+    border-radius: 8px;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .stat-value {
+    display: block;
+    color: var(--primary-light);
+    font-weight: 700;
+    font-size: 0.95rem;
+    margin-top: 0.25rem;
+  }
+
+  /* === MODAL === */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(4px);
+    z-index: 200;
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.3s ease;
+  }
+
+  .modal-overlay.active {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .modal {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.9);
+    max-width: 600px;
+    width: 90vw;
+    max-height: 85vh;
+    background: var(--darker-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 24px;
+    overflow: hidden;
+    z-index: 210;
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.3s ease;
+    box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
+  }
+
+  .modal-overlay.active ~ .modal {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  .modal-header {
+    position: relative;
+    height: 200px;
+    overflow: hidden;
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+  }
+
+  .modal-flag {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.7;
+  }
+
+  .modal-close {
+    position: absolute;
+    top: 1.5rem;
+    right: 1.5rem;
+    width: 40px;
+    height: 40px;
+    background: rgba(0, 0, 0, 0.5);
+    border: none;
+    border-radius: 50%;
+    color: white;
+    font-size: 1.5rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+  }
+
+  .modal-close:hover {
+    background: rgba(0, 0, 0, 0.8);
+  }
+
+  .modal-content {
+    padding: 2rem;
+    overflow-y: auto;
+    max-height: calc(85vh - 200px);
+  }
+
+  .modal-title {
+    font-size: 2rem;
+    font-weight: 800;
+    margin-bottom: 0.5rem;
+  }
+
+  .modal-subtitle {
+    color: var(--text-muted);
+    margin-bottom: 1.5rem;
+    font-size: 0.95rem;
+  }
+
+  /* === TABS === */
+  .tabs {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid var(--card-border);
+    padding-bottom: 0;
+  }
+
+  .tab {
+    padding: 0.75rem 1.5rem;
+    background: transparent;
+    border: none;
+    border-bottom: 3px solid transparent;
+    color: var(--text-muted);
+    font-family: 'Poppins', sans-serif;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+    bottom: -1px;
+  }
+
+  .tab:hover {
+    color: var(--text-secondary);
+  }
+
+  .tab.active {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+  }
+
+  .tab-content {
+    display: none;
+  }
+
+  .tab-content.active {
+    display: block;
+  }
+
+  /* === DETAIL GRID === */
+  .detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+  }
+
+  .detail-item {
+    background: rgba(99, 102, 241, 0.08);
+    padding: 1.5rem;
+    border-radius: 12px;
+    border: 1px solid rgba(99, 102, 241, 0.15);
+  }
+
+  .detail-label {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-muted);
+    margin-bottom: 0.5rem;
+    font-weight: 700;
+  }
+
+  .detail-value {
+    font-size: 1.1rem;
+    color: var(--text-primary);
+    word-break: break-word;
+    line-height: 1.5;
+  }
+
+  /* === LOADING SKELETON === */
+  @keyframes shimmer {
+    0% { background-position: -1000px 0; }
+    100% { background-position: 1000px 0; }
+  }
+
+  .skeleton {
+    background: linear-gradient(90deg, rgba(99,102,241,0.1) 25%, rgba(99,102,241,0.2) 50%, rgba(99,102,241,0.1) 75%);
+    background-size: 1000px 100%;
+    animation: shimmer 2s infinite;
+    border-radius: 8px;
+  }
+
+  .skeleton-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    height: 300px;
+  }
+
+  /* === RESPONSIVE === */
+  @media (max-width: 768px) {
+    .header h1 { font-size: 1.8rem; }
+    .container { padding: 2rem 1rem; }
+    .countries-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 1rem; }
+    .detail-grid { grid-template-columns: 1fr; }
+    .modal { width: 95vw; max-width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-content">
+    <h1>🌍 Global Explorer</h1>
+    <div class="search-wrapper">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="searchInput" class="search-input" placeholder="Busca un país (México, Japón, Brasil...)">
+      <div id="autocompleteList" class="autocomplete-list hidden"></div>
+    </div>
+    <div class="regions-filter">
+      <button class="region-btn" data-region="Americas">🌎 Américas</button>
+      <button class="region-btn" data-region="Africa">🌍 África</button>
+      <button class="region-btn" data-region="Asia">🏔️ Asia</button>
+      <button class="region-btn" data-region="Europe">🏛️ Europa</button>
+      <button class="region-btn" data-region="Oceania">🏝️ Oceanía</button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <div id="statusMessage" class="status-message"></div>
+  <div id="countriesGrid" class="countries-grid"></div>
+</div>
+
+<!-- Modal Overlay -->
+<div id="modalOverlay" class="modal-overlay"></div>
+
+<!-- Modal -->
+<div id="countryModal" class="modal">
+  <div class="modal-header">
+    <img id="modalFlag" class="modal-flag" src="" alt="">
+    <button class="modal-close" aria-label="Cerrar">✕</button>
+  </div>
+  <div class="modal-content">
+    <h2 id="modalTitle" class="modal-title"></h2>
+    <p id="modalSubtitle" class="modal-subtitle"></p>
+    
+    <div class="tabs" id="tabsContainer"></div>
+    <div id="tabsContent"></div>
+  </div>
+</div>
+
+<script>
+const API_BASE = 'https://api.restcountries.com/countries/v5';
+const API_KEY = 'rc_live_eca36c34e00c49d79b049bdf2887dd96';
+
+const RESPONSE_FIELDS = [
+  'names.common',
+  'flag.url_png',
+  'flag.url_svg',
+  'capitals.name',
+  'population',
+  'area.kilometers',
+  'region',
+  'subregion',
+  'currencies',
+  'languages',
+  'borders',
+  'calling_codes',
+  'codes.alpha_2',
+  'codes.alpha_3',
+  'timezones',
+  'gini',
+  'car.side',
+  'tld',
+].join(',');
+
+const CHARACTERISTICS = [
+  { id: 'capital', label: 'Capital', get: c => Array.isArray(c.capitals) && c.capitals.length ? c.capitals[0].name : 'No disponible', icon: '🏛️' },
+  { id: 'population', label: 'Población', get: c => c.population ? Number(c.population).toLocaleString('es-MX') : 'No disponible', icon: '👥' },
+  { id: 'area', label: 'Área', get: c => c.area?.kilometers ? `${Number(c.area.kilometers).toLocaleString('es-MX')} km²` : 'No disponible', icon: '📏' },
+  { id: 'currency', label: 'Moneda', get: c => Array.isArray(c.currencies) && c.currencies.length ? c.currencies.map(cur => cur.name).join(', ') : 'No disponible', icon: '💰' },
+  { id: 'language', label: 'Idioma', get: c => Array.isArray(c.languages) && c.languages.length ? c.languages.map(l => l.name).join(', ') : 'No disponible', icon: '🗣️' },
+  { id: 'region', label: 'Región', get: c => [c.region, c.subregion].filter(Boolean).join(' · ') || 'No disponible', icon: '🗺️' },
+  { id: 'calling', label: 'Teléfono', get: c => Array.isArray(c.calling_codes) && c.calling_codes.length ? c.calling_codes.join(', ') : 'No disponible', icon: '☎️' },
+  { id: 'borders', label: 'Fronteras', get: c => Array.isArray(c.borders) && c.borders.length ? c.borders.join(', ') : 'Sin fronteras terrestres', icon: '🚩' },
+  { id: 'timezone', label: 'Zona Horaria', get: c => Array.isArray(c.timezones) && c.timezones.length ? c.timezones.join(', ') : 'No disponible', icon: '🕐' },
+  { id: 'code', label: 'Código ISO', get: c => c.codes?.alpha_3 || c.codes?.alpha_2 || 'No disponible', icon: '🔖' },
+];
+
+const TABS = [
+  { id: 'general', label: 'General', icon: 'ℹ️' },
+  { id: 'geografico', label: 'Geográfico', icon: '🗺️' },
+  { id: 'economico', label: 'Económico', icon: '💼' },
+];
+
+// DOM
+const searchInput = document.getElementById('searchInput');
+const autocompleteList = document.getElementById('autocompleteList');
+const countriesGrid = document.getElementById('countriesGrid');
+const statusMessage = document.getElementById('statusMessage');
+const modalOverlay = document.getElementById('modalOverlay');
+const countryModal = document.getElementById('countryModal');
+const modalClose = countryModal.querySelector('.modal-close');
+const regionBtns = document.querySelectorAll('.region-btn');
+
+let debounceTimer;
+let currentCountry = null;
+
+// === API ===
+function buildUrl(path, params = {}) {
+  const endpoint = path ? `${API_BASE}/${path}` : API_BASE;
+  const query = new URLSearchParams({
+    ...params,
+    response_fields: RESPONSE_FIELDS,
+    limit: '100',
+  });
+  return `${endpoint}?${query}`;
+}
+
+async function callApi(path, params = {}) {
+  try {
+    const url = buildUrl(path, params);
+    const response = await fetch(url, {
+      headers: { 'Authorization': `Bearer ${API_KEY}` },
+    });
+    const body = await response.json().catch(() => null);
+    if (!response.ok) throw new Error(body?.errors?.[0]?.message || `Error ${response.status}`);
+    return body?.data?.objects || [];
+  } catch (err) {
+    throw new Error(err.message);
+  }
+}
+
+// === SEARCH ===
+searchInput.addEventListener('input', (e) => {
+  clearTimeout(debounceTimer);
+  const term = e.target.value.trim();
+  if (term.length < 2) {
+    autocompleteList.classList.add('hidden');
+    return;
+  }
+  debounceTimer = setTimeout(() => performSearch(term), 300);
+});
+
+async function performSearch(term) {
+  try {
+    autocompleteList.innerHTML = '<div class="autocomplete-item"><span style="color: var(--text-muted);">Buscando...</span></div>';
+    const results = await callApi('', { q: term });
+    if (!results.length) {
+      autocompleteList.innerHTML = '<div class="autocomplete-item"><span style="color: var(--text-muted);">No encontrado</span></div>';
+      return;
+    }
+    autocompleteList.classList.remove('hidden');
+    autocompleteList.innerHTML = results.slice(0, 8).map((c, i) => `
+      <div class="autocomplete-item" data-index="${i}">
+        <img src="${c.flag?.url_png || ''}" alt="">
+        <div class="autocomplete-item-text">
+          <div class="autocomplete-item-name">${c.names?.common}</div>
+          <div class="autocomplete-item-region">${c.region}</div>
+        </div>
+      </div>
+    `).join('');
+    autocompleteList.querySelectorAll('.autocomplete-item').forEach((item) => {
+      item.addEventListener('click', () => {
+        currentCountry = results[Number(item.dataset.index)];
+        openModal();
+        autocompleteList.classList.add('hidden');
+        searchInput.value = '';
+      });
+    });
+  } catch (err) {
+    autocompleteList.innerHTML = `<div class="autocomplete-item"><span style="color: #f87171;">Error: ${err.message}</span></div>`;
+  }
+}
+
+// === REGIONS ===
+regionBtns.forEach(btn => {
+  btn.addEventListener('click', async () => {
+    regionBtns.forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const region = btn.dataset.region;
+    statusMessage.textContent = 'Cargando...';
+    statusMessage.className = 'status-message loading';
+    try {
+      const countries = await callApi('', { region });
+      renderGrid(countries);
+    } catch (err) {
+      statusMessage.textContent = `Error: ${err.message}`;
+      statusMessage.className = 'status-message error';
+    }
+  });
+});
+
+// === GRID ===
+function renderGrid(countries) {
+  statusMessage.textContent = '';
+  if (!countries.length) {
+    countriesGrid.innerHTML = '<div class="status-message">No hay resultados</div>';
+    return;
+  }
+  countriesGrid.innerHTML = countries.map((c) => `
+    <div class="country-card" data-cca3="${c.codes?.alpha_3}">
+      <img class="card-flag" src="${c.flag?.url_png || ''}" alt="">
+      <div class="card-name">${c.names?.common}</div>
+      <div class="card-region">${c.region}</div>
+      <div class="card-stats">
+        <div class="stat">
+          Población
+          <span class="stat-value">${c.population ? (c.population / 1000000).toFixed(1) + 'M' : 'N/A'}</span>
+        </div>
+        <div class="stat">
+          Área
+          <span class="stat-value">${c.area?.kilometers ? (c.area.kilometers / 1000).toFixed(1) + 'K km²' : 'N/A'}</span>
+        </div>
+      </div>
+    </div>
+  `).join('');
+  
+  countriesGrid.querySelectorAll('.country-card').forEach(card => {
+    card.addEventListener('click', async () => {
+      const cca3 = card.dataset.cca3;
+      const countries = await callApi('', { region: null });
+      currentCountry = countries.find(c => c.codes?.alpha_3 === cca3);
+      if (currentCountry) openModal();
+    });
+  });
+}
+
+// === MODAL ===
+function openModal() {
+  if (!currentCountry) return;
+  
+  document.getElementById('modalFlag').src = currentCountry.flag?.url_png || '';
+  document.getElementById('modalTitle').textContent = currentCountry.names?.common;
+  document.getElementById('modalSubtitle').textContent = `${currentCountry.region}${currentCountry.subregion ? ' · ' + currentCountry.subregion : ''}`;
+  
+  const tabsContainer = document.getElementById('tabsContainer');
+  const tabsContent = document.getElementById('tabsContent');
+  
+  tabsContainer.innerHTML = TABS.map((t, i) => `<button class="tab ${i === 0 ? 'active' : ''}" data-tab="${t.id}">${t.icon} ${t.label}</button>`).join('');
+  
+  const generalFields = CHARACTERISTICS.slice(0, 3);
+  const geograficoFields = [CHARACTERISTICS[5], CHARACTERISTICS[7], CHARACTERISTICS[8]];
+  const economicoFields = [CHARACTERISTICS[3], CHARACTERISTICS[4], CHARACTERISTICS[6]];
+  
+  tabsContent.innerHTML = `
+    <div id="tab-general" class="tab-content active">${renderDetailGrid(generalFields)}</div>
+    <div id="tab-geografico" class="tab-content">${renderDetailGrid(geograficoFields)}</div>
+    <div id="tab-economico" class="tab-content">${renderDetailGrid(economicoFields)}</div>
+  `;
+  
+  tabsContainer.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      tabsContainer.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      tabsContent.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+    });
+  });
+  
+  modalOverlay.classList.add('active');
+}
+
+function renderDetailGrid(fields) {
+  return `<div class="detail-grid">${fields.map(f => `
+    <div class="detail-item">
+      <div class="detail-label">${f.icon} ${f.label}</div>
+      <div class="detail-value">${f.get(currentCountry)}</div>
+    </div>
+  `).join('')}</div>`;
+}
+
+modalClose.addEventListener('click', () => {
+  modalOverlay.classList.remove('active');
+});
+
+modalOverlay.addEventListener('click', (e) => {
+  if (e.target === modalOverlay) {
+    modalOverlay.classList.remove('active');
+  }
+});
+
+// Init
+document.addEventListener('DOMContentLoaded', async () => {
+  statusMessage.textContent = 'Cargando países...';
+  statusMessage.className = 'status-message loading';
+  try {
+    const countries = await callApi('', { region: 'Americas' });
+    regionBtns[0].classList.add('active');
+    renderGrid(countries);
+  } catch (err) {
+    statusMessage.textContent = `Error: ${err.message}`;
+    statusMessage.className = 'status-message error';
+  }
+});
+</script>
+
+</body>
+</html>
